@@ -285,6 +285,23 @@ class Unavailable(ClientTestCase):
         for shorter, longer in zip(waits, waits[1:]):
             self.assertGreater(longer, shorter)
 
+    def test_a_busy_stretch_of_every_two_seconds_does_not_catch_every_retry(self) -> None:
+        # MusicBrainz's shared allowance refills every two seconds, and once
+        # it has run out every request until the refill gets a 503. Here
+        # that is the case for a whole second of each two.
+        for offset in (0.0, 0.25, 0.5, 0.75):
+            with self.subTest(offset=offset):
+                clock = FakeClock()
+                clock.now += offset
+
+                def transport(url: str, headers: dict[str, str]) -> tuple[int, bytes]:
+                    return UNAVAILABLE if clock.now % 2 < 1 else (200, RELEASE)
+
+                with tempfile.TemporaryDirectory() as directory:
+                    client = mb.MusicBrainz(Cache(Path(directory)), transport=transport,
+                                            clock=clock, sleep=clock.sleep)
+                    self.assertEqual(client.release(RELEASE_MBID), json.loads(RELEASE))
+
     def test_a_503_then_an_answer_returns_the_answer_and_caches_it(self) -> None:
         client, transport = self.client(UNAVAILABLE, UNAVAILABLE, (200, RELEASE))
         self.assertEqual(client.release(RELEASE_MBID), json.loads(RELEASE))

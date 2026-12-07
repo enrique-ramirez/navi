@@ -29,7 +29,13 @@ _MIN_INTERVAL = 1.0
 # Growing waits after a 503, measured start to start. All above the 1 s
 # floor, so the rate limit itself never swallows a step and makes it look
 # like the backoff stopped growing.
-_BACKOFF = [2.0, 4.0, 8.0, 16.0]
+#
+# MusicBrainz shares one allowance among all its clients and refills it
+# every two seconds. On a busy day it runs out before the refill, and every
+# request in the last stretch of each window gets a 503. Waits that are
+# whole multiples of two seconds put every retry in that same stretch, so
+# these put the five attempts a half second apart within the window.
+_BACKOFF = [1.5, 2.5, 4.5, 8.5]
 _MAX_ATTEMPTS = 5
 # 502/503/504 all say "try again later", the same as a 503, and share its
 # budget and backoff rather than getting a separate count each.

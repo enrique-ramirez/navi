@@ -371,7 +371,7 @@ class EveryFormat(unittest.TestCase):
 class WhenTheLookupFails(unittest.TestCase):
     def setUp(self):
         self.lib = Base(self)
-        # Five attempts with the real backoff would sleep 30 s per album.
+        # Five attempts with the real backoff would sleep 17 s per album.
         patcher = mock.patch.object(mb, "_BACKOFF", [0.0] * len(mb._BACKOFF))
         patcher.start()
         self.addCleanup(patcher.stop)
